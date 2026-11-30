@@ -96,6 +96,7 @@ func smokeTests(
 		Task: &taskspb.Task{
 			Title:       title1,
 			Description: desc1,
+			CostMinutes: 30,
 		},
 	})
 	if err != nil {
@@ -133,7 +134,7 @@ func smokeTests(
 		return fmt.Errorf("looking for task with new status: %w", err)
 	}
 	resp, err := tasksClient.CreateTask(ctx, &taskspb.CreateTaskRequest{
-		Task: &taskspb.Task{Title: title2},
+		Task: &taskspb.Task{Title: title2, CostMinutes: 15},
 	})
 	if err != nil {
 		return fmt.Errorf("creating second task: %w", err)
@@ -190,6 +191,7 @@ func smokeTests(
 		Task: &taskspb.Task{
 			Title:        subtask,
 			ParentTaskId: taskId1,
+			CostMinutes:  5,
 		},
 	})
 	if err != nil {

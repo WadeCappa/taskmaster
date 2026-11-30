@@ -12,4 +12,4 @@ COPY --from=build /app/build build
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
 ENTRYPOINT ["/build"]
-CMD ["--auth-hostname", "auth.wcappa.com", "--auth-conn-secure", "true"]
+CMD ["--auth-hostname", "10.8.0.3:10443", "--auth-conn-secure", "true"]

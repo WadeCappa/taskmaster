@@ -3,25 +3,23 @@ services:
     build:
       context: .
       dockerfile: taskmaster-dockerfile
-    depends_on:
-      - postgres
+    # authmaster lives in a separate compose project; reach its raw grpc
+    # port by service name over the shared network instead of through the
+    # host, since it's not cleartext and never needs to be.
+    #
+    # postgres-central lives in ~/repos/postgres, also reached by service
+    # name over homelab-internal; TASKMASTER_POSTGRES_URL comes from the
+    # sibling .env file (gitignored), not hardcoded here.
+    command: ["--auth-hostname", "authmaster:50051", "--auth-conn-secure=false", "--psql-hostname=${TASKMASTER_POSTGRES_URL}"]
+    networks:
+      - default
+      - homelab-internal
+    # loopback-bound, same convention as the other services on this host;
+    # the host's own central Caddy (see /etc/nixos/configuration.nix) is the
+    # single TLS front that reverse-proxies to this from the wg0 tunnel.
     ports:
-      - "6100:6100"
-  postgres:
-    build:
-      context: .
-      dockerfile: postgres-dockerfile
-    hostname: postgres
-    user: postgres
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready"]
-      interval: 1s
-      timeout: 5s
-      retries: 10
-    environment:
-      - POSTGRES_PASSWORD=pass
-      - POSTGRES_USER=postgres
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-volumes:
-  postgres_data:
+      - "127.0.0.1:6100:6100"
+
+networks:
+  homelab-internal:
+    external: true

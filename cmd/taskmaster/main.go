@@ -11,6 +11,7 @@ import (
 	"github.com/WadeCappa/taskmaster/internal/addendums"
 	"github.com/WadeCappa/taskmaster/internal/auth"
 	"github.com/WadeCappa/taskmaster/internal/blockers"
+	"github.com/WadeCappa/taskmaster/internal/categories"
 	"github.com/WadeCappa/taskmaster/internal/tasks"
 	"github.com/WadeCappa/taskmaster/pkg/go/tasks/v1"
 	"google.golang.org/grpc"
@@ -37,10 +38,11 @@ func main() {
 		addendumData := addendums.NewAddendumData(*psqlHostname)
 		blockerData := blockers.NewBlockerData(*psqlHostname)
 		tasksData := tasks.NewTaskData(*psqlHostname)
+		categoryData := categories.NewCategoryData(*psqlHostname)
 
 		auth := auth.NewAuth(ac)
 
-		tasksServer := tasks.NewServer(tasksData, auth)
+		tasksServer := tasks.NewServer(tasksData, categoryData, auth)
 		taskspb.RegisterTasksServer(s, tasksServer)
 
 		blockersServer := blockers.NewServer(blockerData, tasksData, auth)
@@ -48,6 +50,9 @@ func main() {
 
 		addendumsServer := addendums.NewServer(addendumData, tasksData, auth)
 		taskspb.RegisterAddendumsServer(s, addendumsServer)
+
+		categoriesServer := categories.NewServer(categoryData, auth)
+		taskspb.RegisterCategoriesServer(s, categoriesServer)
 
 		log.Printf("server listening at %v", lis.Addr())
 		if err := s.Serve(lis); err != nil {
