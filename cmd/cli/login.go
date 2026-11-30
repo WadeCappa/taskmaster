@@ -21,7 +21,7 @@ type LoginCmd struct {
 	AuthSecure   bool   `help:"Use TLS for authmaster." default:"true" negatable:""`
 }
 
-func (c *LoginCmd) Run(_ *Credentials) error {
+func (c *LoginCmd) Run() error {
 	var tc credentials.TransportCredentials
 	if c.AuthSecure {
 		tc = credentials.NewTLS(&tls.Config{})

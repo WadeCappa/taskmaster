@@ -7,16 +7,16 @@ import (
 	"github.com/WadeCappa/taskmaster/internal/auth"
 	"github.com/WadeCappa/taskmaster/internal/model"
 	"github.com/WadeCappa/taskmaster/internal/store"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type AddendumData struct {
-	psqlUrl string
+	pool *pgxpool.Pool
 }
 
-func NewAddendumData(psqlUrl string) *AddendumData {
+func NewAddendumData(pool *pgxpool.Pool) *AddendumData {
 	return &AddendumData{
-		psqlUrl: psqlUrl,
+		pool: pool,
 	}
 }
 
@@ -26,7 +26,7 @@ func (a *AddendumData) AddAddendum(
 	taskId model.TaskId,
 	content string,
 ) error {
-	if err := store.Call(ctx, a.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, a.pool, func(c *pgxpool.Conn) error {
 		if _, err := c.Exec(
 			ctx,
 			"insert into addendums (user_id, task_id, content) values ($1, $2, $3)",

@@ -11,15 +11,16 @@ import (
 	"github.com/WadeCappa/taskmaster/internal/types"
 	taskspb "github.com/WadeCappa/taskmaster/pkg/go/tasks/v1"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type TaskData struct {
-	psqlUrl string
+	pool *pgxpool.Pool
 }
 
-func NewTaskData(psqlData string) *TaskData {
+func NewTaskData(pool *pgxpool.Pool) *TaskData {
 	return &TaskData{
-		psqlUrl: psqlData,
+		pool: pool,
 	}
 }
 
@@ -35,7 +36,7 @@ func (t *TaskData) AddTask(
 	deadline types.Option[time.Time],
 	categoryIds []model.CategoryId,
 ) (newTaskId model.TaskId, err error) {
-	if err := store.Call(ctx, t.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, t.pool, func(c *pgxpool.Conn) error {
 		tx, err := c.Begin(ctx)
 		if err != nil {
 			return fmt.Errorf("beginning transaction: %w", err)
@@ -44,6 +45,17 @@ func (t *TaskData) AddTask(
 
 		var dbParentId model.TaskId
 		if val, exists := parentId.Unwrap(); exists {
+			var parentExists bool
+			if err := tx.QueryRow(
+				ctx,
+				`select exists(select 1 from tasks where user_id = $1 and task_id = $2)`,
+				userId, val,
+			).Scan(&parentExists); err != nil {
+				return fmt.Errorf("checking parent task existence: %w", err)
+			}
+			if !parentExists {
+				return fmt.Errorf("parent task not found")
+			}
 			dbParentId = val
 		}
 		var dbDeadline *time.Time
@@ -86,7 +98,7 @@ func (t *TaskData) GetTasks(
 	sortBy taskspb.SortBy,
 ) ([]task, error) {
 	var tasks []task
-	if err := store.Call(ctx, t.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, t.pool, func(c *pgxpool.Conn) error {
 		query := `select distinct t.task_id, t.parent_task_id, t.title, t.description, t.status,
 			t.priority, t.cost_minutes, t.deadline, t.created_time
 			from tasks t`
@@ -126,7 +138,7 @@ func (t *TaskData) LoadTask(
 	userId auth.UserId,
 	taskId model.TaskId,
 ) (task, error) {
-	result, err := store.CallAndReturn(ctx, t.psqlUrl, func(c *pgx.Conn) (task, error) {
+	result, err := store.CallAndReturn(ctx, t.pool, func(c *pgxpool.Conn) (task, error) {
 		row := c.QueryRow(
 			ctx,
 			`select task_id, parent_task_id, title, description, status, priority, cost_minutes, deadline, created_time
@@ -195,7 +207,7 @@ func (t *TaskData) attachCategories(ctx context.Context, tasks []task) error {
 	}
 
 	categoriesByTask := make(map[model.TaskId][]model.CategoryId)
-	if err := store.Call(ctx, t.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, t.pool, func(c *pgxpool.Conn) error {
 		rows, err := c.Query(
 			ctx,
 			`select task_id, category_id from task_categories where task_id = ANY($1)`,
@@ -230,7 +242,7 @@ func (t *TaskData) LoadAddendums(
 	taskId model.TaskId,
 ) ([]addendum, error) {
 	var addendums []addendum
-	if err := store.Call(ctx, t.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, t.pool, func(c *pgxpool.Conn) error {
 		rows, err := c.Query(
 			ctx,
 			`select content, created_time from addendums where user_Id = $1 and task_id = $2`,
@@ -261,7 +273,7 @@ func (t *TaskData) LoadBlockers(
 	taskId model.TaskId,
 ) ([]model.TaskId, error) {
 	var blockers []model.TaskId
-	if err := store.Call(ctx, t.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, t.pool, func(c *pgxpool.Conn) error {
 		rows, err := c.Query(
 			ctx,
 			`select blocked_by from task_blocked_by where task_id = $1`,
@@ -291,7 +303,7 @@ func (t *TaskData) SetStatus(
 	taskId model.TaskId,
 	newStatus model.Status,
 ) error {
-	if err := store.Call(ctx, t.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, t.pool, func(c *pgxpool.Conn) error {
 		if _, err := c.Exec(
 			ctx,
 			`update tasks set status = $1 where task_id = $2 and user_id = $3`,
@@ -311,7 +323,7 @@ func (t *TaskData) TasksExist(
 	userId auth.UserId,
 	tasks ...model.TaskId,
 ) (bool, error) {
-	exists, err := store.CallAndReturn(ctx, t.psqlUrl, func(c *pgx.Conn) (bool, error) {
+	exists, err := store.CallAndReturn(ctx, t.pool, func(c *pgxpool.Conn) (bool, error) {
 		var totalRows int
 		if err := c.QueryRow(
 			ctx,

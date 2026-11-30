@@ -56,6 +56,7 @@ func (t task) ToWire() *taskspb.Task {
 		wireCategoryIds[idx] = uint64(categoryId)
 	}
 
+	priority := uint32(t.priority)
 	wire := &taskspb.Task{
 		TaskId:       uint64(t.taskId),
 		Title:        t.title,
@@ -63,7 +64,7 @@ func (t task) ToWire() *taskspb.Task {
 		ParentTaskId: uint64(parentId),
 		Status:       taskspb.Status(t.status),
 		CreatedTime:  timestamppb.New(t.createdTime),
-		Priority:     uint32(t.priority),
+		Priority:     &priority,
 		CostMinutes:  t.costMinutes,
 		CategoryIds:  wireCategoryIds,
 	}
