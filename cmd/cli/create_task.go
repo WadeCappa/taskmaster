@@ -26,12 +26,13 @@ func (c *CreateTaskCmd) Run(creds *Credentials) error {
 	}
 	defer conn.Close()
 
+	priority := c.Priority
 	task := &taskspb.Task{
 		Title:        c.Title,
 		Description:  c.Description,
 		ParentTaskId: c.ParentID,
 		Status:       taskspb.Status(c.Status),
-		Priority:     c.Priority,
+		Priority:     &priority,
 		CostMinutes:  c.CostMinutes,
 		CategoryIds:  c.CategoryIDs,
 	}

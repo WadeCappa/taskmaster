@@ -67,8 +67,8 @@ message Task {
   Status status = 5;
   google.protobuf.Timestamp created_time = 6;
   // Scale is intentionally unlabeled here; see README for the semantics of
-  // each value.
-  uint32 priority = 7;
+  // each value. Defaults to 2 when unset.
+  optional uint32 priority = 7;
   // Estimated time to complete, in minutes. Required, must be > 0.
   uint32 cost_minutes = 8;
   // Unset if there is no deadline.

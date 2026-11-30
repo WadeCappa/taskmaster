@@ -7,16 +7,16 @@ import (
 	"github.com/WadeCappa/taskmaster/internal/auth"
 	"github.com/WadeCappa/taskmaster/internal/model"
 	"github.com/WadeCappa/taskmaster/internal/store"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type CategoryData struct {
-	psqlUrl string
+	pool *pgxpool.Pool
 }
 
-func NewCategoryData(psqlUrl string) *CategoryData {
+func NewCategoryData(pool *pgxpool.Pool) *CategoryData {
 	return &CategoryData{
-		psqlUrl: psqlUrl,
+		pool: pool,
 	}
 }
 
@@ -25,7 +25,7 @@ func (c *CategoryData) CreateCategory(
 	userId auth.UserId,
 	name string,
 ) (newCategoryId model.CategoryId, err error) {
-	if err := store.Call(ctx, c.psqlUrl, func(conn *pgx.Conn) error {
+	if err := store.Call(ctx, c.pool, func(conn *pgxpool.Conn) error {
 		if err := conn.QueryRow(
 			ctx,
 			`insert into categories (user_id, name) values ($1, $2) returning category_id`,
@@ -45,7 +45,7 @@ func (c *CategoryData) GetCategories(
 	userId auth.UserId,
 ) ([]category, error) {
 	var result []category
-	if err := store.Call(ctx, c.psqlUrl, func(conn *pgx.Conn) error {
+	if err := store.Call(ctx, c.pool, func(conn *pgxpool.Conn) error {
 		rows, err := conn.Query(
 			ctx,
 			`select category_id, name from categories where user_id = $1`,
@@ -78,7 +78,7 @@ func (c *CategoryData) CategoriesExist(
 	if len(categoryIds) == 0 {
 		return true, nil
 	}
-	exists, err := store.CallAndReturn(ctx, c.psqlUrl, func(conn *pgx.Conn) (bool, error) {
+	exists, err := store.CallAndReturn(ctx, c.pool, func(conn *pgxpool.Conn) (bool, error) {
 		var totalRows int
 		if err := conn.QueryRow(
 			ctx,

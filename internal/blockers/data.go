@@ -7,16 +7,16 @@ import (
 	"github.com/WadeCappa/taskmaster/internal/auth"
 	"github.com/WadeCappa/taskmaster/internal/model"
 	"github.com/WadeCappa/taskmaster/internal/store"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type BlockerData struct {
-	psqlUrl string
+	pool *pgxpool.Pool
 }
 
-func NewBlockerData(psqlUrl string) *BlockerData {
+func NewBlockerData(pool *pgxpool.Pool) *BlockerData {
 	return &BlockerData{
-		psqlUrl: psqlUrl,
+		pool: pool,
 	}
 }
 
@@ -26,7 +26,7 @@ func (b *BlockerData) AddBlocker(
 	taskId model.TaskId,
 	blockedBy model.TaskId,
 ) error {
-	if err := store.Call(ctx, b.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, b.pool, func(c *pgxpool.Conn) error {
 		if _, err := c.Exec(
 			ctx,
 			`insert into task_blocked_by (task_id, blocked_by) values ($1, $2)`,
@@ -47,7 +47,7 @@ func (b *BlockerData) RemoveBlocker(
 	taskId model.TaskId,
 	blockedBy model.TaskId,
 ) error {
-	if err := store.Call(ctx, b.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, b.pool, func(c *pgxpool.Conn) error {
 		if _, err := c.Exec(
 			ctx,
 			`delete from task_blocked_by where task_id=$1 and blocked_by=$2`,
@@ -68,7 +68,7 @@ func (b *BlockerData) GetBlockers(
 	taskId model.TaskId,
 ) ([]uint64, error) {
 	var blockers []uint64
-	if err := store.Call(ctx, b.psqlUrl, func(c *pgx.Conn) error {
+	if err := store.Call(ctx, b.pool, func(c *pgxpool.Conn) error {
 		rows, err := c.Query(
 			ctx,
 			`select blocked_by from task_blocked_by where task_id=$1`,

@@ -22,13 +22,20 @@ var cli struct {
 }
 
 func main() {
+	ctx := kong.Parse(&cli)
+	if ctx.Command() == "login" {
+		if err := ctx.Run(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	creds, err := loadCredentials()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-
-	ctx := kong.Parse(&cli)
 	if err := ctx.Run(creds); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

@@ -24,6 +24,7 @@ create table task_blocked_by (
 	blocked_by  bigint not null references tasks(task_id) on delete cascade,
 	primary key (task_id, blocked_by)
 );
+create index task_blocked_by_blocker on task_blocked_by (blocked_by);
 
 create sequence category_ids start 101;
 create table categories (

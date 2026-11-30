@@ -44,9 +44,13 @@ func (t *tasksServer) CreateTask(
 		return nil, fmt.Errorf("getting user Id: %w", err)
 	}
 
-	priority := model.Priority(request.GetTask().GetPriority())
-	if err := priority.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid priority: %w", err)
+	priority := model.DefaultPriority
+	if task := request.GetTask(); task != nil && task.Priority != nil {
+		var err error
+		priority, err = model.ParsePriority(*task.Priority)
+		if err != nil {
+			return nil, fmt.Errorf("invalid priority: %w", err)
+		}
 	}
 
 	categoryIds := toCategoryIds(request.GetTask().GetCategoryIds())

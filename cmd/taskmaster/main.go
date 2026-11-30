@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"flag"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"github.com/WadeCappa/taskmaster/internal/auth"
 	"github.com/WadeCappa/taskmaster/internal/blockers"
 	"github.com/WadeCappa/taskmaster/internal/categories"
+	"github.com/WadeCappa/taskmaster/internal/store"
 	"github.com/WadeCappa/taskmaster/internal/tasks"
 	"github.com/WadeCappa/taskmaster/pkg/go/tasks/v1"
 	"google.golang.org/grpc"
@@ -34,11 +36,17 @@ func main() {
 	}
 	s := grpc.NewServer()
 
+	pool, err := store.NewPool(context.Background(), *psqlHostname)
+	if err != nil {
+		log.Fatalf("failed to create postgres pool: %v", err)
+	}
+	defer pool.Close()
+
 	if err := withConnection(*authHostname, *authConnectionSecure, func(ac authmaster.AuthmasterClient) error {
-		addendumData := addendums.NewAddendumData(*psqlHostname)
-		blockerData := blockers.NewBlockerData(*psqlHostname)
-		tasksData := tasks.NewTaskData(*psqlHostname)
-		categoryData := categories.NewCategoryData(*psqlHostname)
+		addendumData := addendums.NewAddendumData(pool)
+		blockerData := blockers.NewBlockerData(pool)
+		tasksData := tasks.NewTaskData(pool)
+		categoryData := categories.NewCategoryData(pool)
 
 		auth := auth.NewAuth(ac)
 

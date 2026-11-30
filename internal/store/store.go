@@ -4,20 +4,27 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+func NewPool(ctx context.Context, postgresUrl string) (*pgxpool.Pool, error) {
+	pool, err := pgxpool.New(ctx, postgresUrl)
+	if err != nil {
+		return nil, fmt.Errorf("creating postgres pool: %w", err)
+	}
+	return pool, nil
+}
 
 func Call(
 	ctx context.Context,
-	postgresUrl string,
-	query func(*pgx.Conn) error,
+	pool *pgxpool.Pool,
+	query func(*pgxpool.Conn) error,
 ) error {
-	// this is probably insecure. Will want to change how we access this in the future
-	conn, err := pgx.Connect(ctx, postgresUrl)
+	conn, err := pool.Acquire(ctx)
 	if err != nil {
-		return fmt.Errorf("connecting to postgres: %w", err)
+		return fmt.Errorf("acquiring postgres connection: %w", err)
 	}
-	defer conn.Close(ctx)
+	defer conn.Release()
 
 	if err := query(conn); err != nil {
 		return fmt.Errorf("querying postgres: %w", err)
@@ -27,16 +34,16 @@ func Call(
 
 func CallAndReturn[T any](
 	ctx context.Context,
-	postgresUrl string,
-	query func(*pgx.Conn) (T, error),
+	pool *pgxpool.Pool,
+	query func(*pgxpool.Conn) (T, error),
 ) (T, error) {
-	// this is probably insecure. Will want to change how we access this in the future
-	conn, err := pgx.Connect(ctx, postgresUrl)
+	conn, err := pool.Acquire(ctx)
 	var nilVal T
 	if err != nil {
-		return nilVal, fmt.Errorf("connecting to postgres: %w", err)
+		return nilVal, fmt.Errorf("acquiring postgres connection: %w", err)
 	}
-	defer conn.Close(ctx)
+	defer conn.Release()
+
 	res, err := query(conn)
 	if err != nil {
 		return nilVal, fmt.Errorf("querying postgres: %w", err)
