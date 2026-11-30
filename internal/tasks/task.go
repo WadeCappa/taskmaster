@@ -15,6 +15,10 @@ type task struct {
 	title       string
 	description string
 	status      model.Status
+	priority    model.Priority
+	costMinutes uint32
+	deadline    types.Option[time.Time]
+	categoryIds []model.CategoryId
 	createdTime time.Time
 }
 
@@ -24,6 +28,10 @@ func newTask(
 	title string,
 	description string,
 	status model.Status,
+	priority model.Priority,
+	costMinutes uint32,
+	deadline types.Option[time.Time],
+	categoryIds []model.CategoryId,
 	createdTime time.Time,
 ) task {
 	return task{
@@ -32,18 +40,35 @@ func newTask(
 		title:       title,
 		description: description,
 		status:      status,
+		priority:    priority,
+		costMinutes: costMinutes,
+		deadline:    deadline,
+		categoryIds: categoryIds,
 		createdTime: createdTime,
 	}
 }
 
 func (t task) ToWire() *taskspb.Task {
 	parentId, _ := t.parentId.Unwrap()
-	return &taskspb.Task{
+
+	wireCategoryIds := make([]uint64, len(t.categoryIds))
+	for idx, categoryId := range t.categoryIds {
+		wireCategoryIds[idx] = uint64(categoryId)
+	}
+
+	wire := &taskspb.Task{
 		TaskId:       uint64(t.taskId),
 		Title:        t.title,
 		Description:  t.description,
 		ParentTaskId: uint64(parentId),
 		Status:       taskspb.Status(t.status),
 		CreatedTime:  timestamppb.New(t.createdTime),
+		Priority:     uint32(t.priority),
+		CostMinutes:  t.costMinutes,
+		CategoryIds:  wireCategoryIds,
 	}
+	if deadline, exists := t.deadline.Unwrap(); exists {
+		wire.Deadline = timestamppb.New(deadline)
+	}
+	return wire
 }

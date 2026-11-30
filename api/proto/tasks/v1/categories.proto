@@ -1,0 +1,28 @@
+syntax = "proto3";
+package tasks.v1;
+
+option go_package = "github.com/WadeCappa/taskmaster/pkg/go/tasks/v1;taskspb";
+
+service Categories {
+  rpc CreateCategory(CreateCategoryRequest) returns (CreateCategoryResponse);
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse);
+}
+
+message CreateCategoryRequest {
+  string name = 1;
+}
+
+message CreateCategoryResponse {
+  uint64 category_id = 1;
+}
+
+message GetCategoriesRequest {}
+
+message GetCategoriesResponse {
+  repeated Category categories = 1;
+}
+
+message Category {
+  uint64 category_id = 1;
+  string name = 2;
+}

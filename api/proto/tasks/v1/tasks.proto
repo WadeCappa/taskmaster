@@ -23,8 +23,18 @@ message CreateTaskResponse {
   uint64 task_id = 1; 
 }
 
+enum SortBy {
+  SORT_BY_CREATED_TIME = 0;
+  SORT_BY_PRIORITY = 1;
+  SORT_BY_COST = 2;
+  SORT_BY_SCORE = 3;
+}
+
 message GetTasksRequest {
   Status status = 1;
+  SortBy sort_by = 2;
+  // Empty means no category filter.
+  repeated uint64 category_ids = 3;
 }
 
 message GetTasksResponse {
@@ -56,4 +66,13 @@ message Task {
   uint64 parent_task_id = 4;
   Status status = 5;
   google.protobuf.Timestamp created_time = 6;
+  // Scale is intentionally unlabeled here; see README for the semantics of
+  // each value.
+  uint32 priority = 7;
+  // Estimated time to complete, in minutes. Required, must be > 0.
+  uint32 cost_minutes = 8;
+  // Unset if there is no deadline.
+  google.protobuf.Timestamp deadline = 9;
+  // Must reference categories already registered via CreateCategory.
+  repeated uint64 category_ids = 10;
 }
